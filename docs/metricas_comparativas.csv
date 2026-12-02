@@ -1,0 +1,4 @@
+Modelo,Mejores hiperparámetros,VP,VN,FP,FN,Accuracy,Precision,Recall,F1
+KNN,"{'n_neighbors': 5, 'weights': 'uniform'}",17,41,2,0,0.9666666666666667,0.8947368421052632,1.0,0.9444444444444444
+SVM,"{'C': 0.1, 'kernel': 'linear'}",17,42,1,0,0.9833333333333333,0.9444444444444444,1.0,0.9714285714285714
+MLP,"{'activation': 'tanh', 'alpha': 0.0001, 'hidden_layer_sizes': (16,)}",17,42,1,0,0.9833333333333333,0.9444444444444444,1.0,0.9714285714285714
