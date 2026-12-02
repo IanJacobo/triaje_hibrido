@@ -2,239 +2,201 @@
 # UNIVERSIDAD TECNOLÓGICA DE LA COSTA
 # Carrera: ITIID | Grupo: ITIID71
 # Asignatura: Fundamentos de Inteligencia Artificial
-# Unidad 3: Motor de Reglas (Encadenamiento hacia Adelante)
+# Proyecto Integrador | Sprint 1 | Módulo 1: Motor de Conocimiento Experto
 # Equipo: [Nombres de los integrantes]
-# Fecha: 17 de noviembre de 2026
 #
 # OBJETIVO:
-#   Implementar el motor de reglas con encadenamiento hacia adelante.
-#   Carga las reglas del JSON, evalúa condiciones y deriva conclusiones.
+#   Cargar reglas IF-THEN desde rules/reglas_experto.json, evaluarlas contra
+#   los datos de un paciente y devolver los diagnósticos ordenados de mayor
+#   a menor confianza.
 #
-# INSTRUCCIONES:
-#   1. ANTES de ejecutar, asegúrate de haber corrido el lunes 16
-#      (base_conocimiento.json) y tener el archivo en rules/.
-#   2. Pega TODO este archivo en una celda de Google Colab.
-#   3. Ejecuta la celda (Shift + Enter).
-#   4. Al final verás un bloque "✅ RESUMEN DE SALIDA".
-#   5. Toma captura. Súbela a Classroom.
+# EJECUCIÓN (desde la raíz del proyecto):
+#   python src/motor_reglas.py
 #
 # CONCEPTOS CLAVE:
-#   1. ENCADENAMIENTO HACIA ADELANTE (Forward Chaining):
-#        Parte de hechos conocidos → aplica reglas → deriva conclusiones
-#        → repite hasta que no haya cambios.
-#   2. EVAL SEGURO:
-#        eval(condicion, {"__builtins__": {}}, hechos) permite evaluar
-#        expresiones como "fiebre > 38.5" usando las variables del
-#        diccionario `hechos`. Bloquea funciones peligrosas como __import__.
-#   3. CICLO DE INFERENCIA:
-#        Mientras haya cambios, seguir aplicando reglas.
+#   1. REGLA IF-THEN : SI (todas las condiciones se cumplen) ENTONCES conclusión.
+#   2. CONFIANZA     : número en [0.0, 1.0] que expresa qué tan seguro es el
+#                      experto de la conclusión (razonamiento con incertidumbre).
+#   3. SIN eval()    : las comparaciones se hacen con el módulo `operator`,
+#                      que es más seguro y fácil de explicar que eval().
 # ============================================================================
 
-
-# ============================================================================
-# PASO 0: INSTALAR DEPENDENCIAS (solo si faltan)
-# ============================================================================
-import sys, subprocess
-try:
-    import json  # noqa: F401
-except ImportError:
-    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q"])
-
-
-# ============================================================================
-# PASO 1: IMPORTAR LIBRERÍAS
-# ============================================================================
-import os
 import json
+import operator
+from pathlib import Path
 
-print("✅ Librerías cargadas")
+import pandas as pd
 
+# ----------------------------------------------------------------------------
+# CONSTANTES
+# ----------------------------------------------------------------------------
+# Rutas calculadas a partir de la ubicación de ESTE archivo, así funciona
+# aunque ejecutes el script desde otra carpeta.
+RAIZ = Path(__file__).resolve().parent.parent
+RUTA_REGLAS = RAIZ / "rules" / "reglas_experto.json"
+RUTA_DATASET = RAIZ / "data" / "processed" / "dataset_clean.csv"
 
-# ============================================================================
-# PASO 2: DEFINIR LA CLASE RULEENGINE
-# ============================================================================
-class RuleEngine:
-    """
-    Motor de reglas con encadenamiento hacia adelante.
-    """
-
-    def __init__(self):
-        # EXPLICACIÓN: __init__ es el constructor de la clase.
-        # Se ejecuta automáticamente al crear un objeto RuleEngine().
-        self.reglas       = []    # Lista de reglas cargadas del JSON
-        self.hechos       = {}    # Diccionario de hechos conocidos
-        self.conclusiones = []    # Lista de conclusiones derivadas
-
-    def cargar_reglas(self, archivo_json):
-        """Carga las reglas desde un archivo JSON."""
-        with open(archivo_json, 'r', encoding='utf-8') as f:
-            # EXPLICACIÓN:
-            # - open(): abre el archivo
-            # - 'r': modo lectura
-            # - encoding='utf-8': soporta acentos y ñ
-            # - with: cierra el archivo automáticamente al salir
-            data = json.load(f)
-            # EXPLICACIÓN: json.load() convierte el JSON en dict Python
-
-        self.reglas = data['reglas']
-        print(f"✅ {len(self.reglas)} reglas cargadas desde {archivo_json}")
-
-    def evaluar_condicion(self, condicion, hechos):
-        """
-        Evalúa si una condición se cumple con los hechos dados.
-
-        Ejemplo: condicion = "fiebre > 38 and tos_seca == 1"
-
-        ⚠️ Usamos eval() con __builtins__ deshabilitado para evitar
-        ejecución de código arbitrario. En un curso introductorio es
-        aceptable; en producción usar librerías como `simpleeval`.
-        """
-        try:
-            return bool(eval(condicion, {"__builtins__": {}}, hechos))
-            # EXPLICACIÓN:
-            # - eval() ejecuta una expresión Python
-            # - {"__builtins__": {}} bloquea funciones peligrosas
-            # - hechos es el diccionario con las variables
-            # - bool() asegura que retorne True/False
-        except Exception as e:
-            print(f"⚠️ Error evaluando '{condicion}': {e}")
-            return False
-
-    def aplicar_reglas(self, hechos_entrada):
-        """
-        Aplica encadenamiento hacia adelante.
-
-        Retorna: hechos finales con conclusiones derivadas.
-        """
-        print("\n" + "=" * 60)
-        print("🔁 INICIANDO ENCADENAMIENTO HACIA ADELANTE")
-        print("=" * 60)
-
-        hechos = hechos_entrada.copy()
-        # EXPLICACIÓN: .copy() crea una copia para no modificar el original
-
-        self.hechos       = hechos
-        self.conclusiones = []
-
-        cambio    = True
-        # EXPLICACIÓN: bandera para controlar el ciclo
-        iteracion = 0
-
-        while cambio:
-            # EXPLICACIÓN: ciclo que se repite mientras haya cambios
-            cambio = False
-            iteracion += 1
-            print(f"\n--- Iteración {iteracion} ---")
-
-            for regla in self.reglas:
-                if self.evaluar_condicion(regla['condicion'], hechos):
-                    # Si la condición se cumple, aplicar conclusión
-                    conclusion = regla['conclusion']
-                    variable   = conclusion['variable']
-                    valor      = conclusion['valor']
-
-                    if variable not in hechos:
-                        # Solo agregar si no existe (evita sobrescribir)
-                        hechos[variable] = valor
-                        self.conclusiones.append(
-                            f"{regla['id']}: {variable} = {valor}"
-                        )
-                        print(f"  ✅ {regla['id']}: {variable} = {valor}")
-                        cambio = True
-                        # EXPLICACIÓN: hubo cambio, otra iteración
-
-        print(f"\n📊 Total de conclusiones derivadas: {len(self.conclusiones)}")
-        return hechos
-
-    def validar_prediccion_ml(self, prediccion_ml, hechos):
-        """Valida la predicción del ML con las reglas."""
-        print("\n" + "=" * 60)
-        print("🔍 VALIDANDO PREDICCIÓN ML CON REGLAS")
-        print("=" * 60)
-
-        # Agregar la predicción del ML como un hecho más
-        hechos['prediccion_ml'] = prediccion_ml
-
-        # Aplicar encadenamiento hacia adelante
-        hechos_finales = self.aplicar_reglas(hechos)
-
-        resultado = {
-            'prediccion_ml':    prediccion_ml,
-            'prediccion_final': hechos_finales.get('diagnostico_final', prediccion_ml),
-            # EXPLICACIÓN: .get() retorna el valor si existe, sino el default
-            'validacion':       hechos_finales.get('validacion', 'sin validar'),
-            'reglas_aplicadas': self.conclusiones,
-        }
-
-        print(f"\n🎯 RESULTADO DE VALIDACIÓN:")
-        print(f"   ML:    {prediccion_ml}")
-        print(f"   Final: {resultado['prediccion_final']}")
-
-        return resultado
-
-
-# ============================================================================
-# PASO 3: PRUEBA DEL MOTOR DE REGLAS
-# ============================================================================
-print("\n" + "=" * 60)
-print("🧪 PRUEBA DEL MOTOR DE REGLAS")
-print("=" * 60)
-
-# Verificar que el JSON del lunes 16 exista
-ruta_reglas = '../rules/base_conocimiento.json'
-if not os.path.exists(ruta_reglas):
-    ruta_reglas = 'rules/base_conocimiento.json'  # por si está en raíz
-
-if not os.path.exists(ruta_reglas):
-    raise FileNotFoundError(
-        f"❌ No se encontró {ruta_reglas}.\n"
-        "   Ejecuta primero la actividad del lunes 16 (base_conocimiento.json)."
-    )
-
-# Crear el motor y cargar reglas
-motor = RuleEngine()
-motor.cargar_reglas(ruta_reglas)
-
-# Hechos de prueba
-hechos_prueba = {
-    'fiebre': 39.5,
-    'tos_seca': 1,
-    'edad': 65,
-    'presion_sistolica': 145,
-    'presion_diastolica': 92,
-    'bmi': 28.0,
-    'glucosa': 150,
+# Las 7 variables EXACTAS del dataset. Si una regla usa otra, es un error.
+VARIABLES_VALIDAS = {
+    "fiebre", "edad", "presion_sistolica", "presion_diastolica",
+    "bmi", "glucosa", "tos_seca",
 }
 
-print("\n" + "=" * 60)
-print("📋 HECHOS DE ENTRADA")
-print("=" * 60)
-for k, v in hechos_prueba.items():
-    print(f"  {k}: {v}")
+# Traduce el texto del JSON (">=") a la función de Python que compara.
+# operator.ge(a, b) es lo mismo que a >= b.
+OPERADORES = {
+    ">":  operator.gt,
+    ">=": operator.ge,
+    "<":  operator.lt,
+    "<=": operator.le,
+    "==": operator.eq,
+    "!=": operator.ne,
+}
 
-# Aplicar reglas
-hechos_finales = motor.aplicar_reglas(hechos_prueba)
 
-# Validar una predicción ML de prueba
-resultado = motor.validar_prediccion_ml("1", hechos_prueba)
+class MotorReglas:
+    """Motor de inferencia basado en reglas con factor de confianza."""
+
+    def __init__(self):
+        # Lista de reglas (diccionarios) cargadas del JSON.
+        self.reglas = []
+
+    # ------------------------------------------------------------------------
+    # CARGA Y VALIDACIÓN
+    # ------------------------------------------------------------------------
+    def cargar_reglas(self, ruta=RUTA_REGLAS):
+        """Lee el JSON, valida cada regla y las guarda en self.reglas."""
+        with open(ruta, "r", encoding="utf-8") as f:
+            datos = json.load(f)  # convierte el JSON en dict de Python
+
+        reglas = datos["reglas"]
+        for regla in reglas:
+            self._validar_regla(regla)
+
+        self.reglas = reglas
+        return self
+
+    def _validar_regla(self, regla):
+        """Falla con un mensaje claro si la regla tiene un error de formato."""
+        for campo in ("id", "condiciones", "conclusion", "confianza"):
+            if campo not in regla:
+                raise ValueError(f"Regla sin campo '{campo}': {regla}")
+
+        # La confianza debe estar entre 0.0 y 1.0
+        if not 0.0 <= regla["confianza"] <= 1.0:
+            raise ValueError(
+                f"{regla['id']}: confianza {regla['confianza']} fuera de [0, 1]"
+            )
+
+        # Cada condición debe usar una variable y un operador válidos
+        for cond in regla["condiciones"]:
+            if cond["variable"] not in VARIABLES_VALIDAS:
+                raise ValueError(
+                    f"{regla['id']}: variable desconocida '{cond['variable']}'"
+                )
+            if cond["operador"] not in OPERADORES:
+                raise ValueError(
+                    f"{regla['id']}: operador inválido '{cond['operador']}'"
+                )
+
+    # ------------------------------------------------------------------------
+    # EVALUACIÓN
+    # ------------------------------------------------------------------------
+    def evaluar_condicion(self, condicion, paciente):
+        """Evalúa UNA condición, ej. fiebre > 38.5, con los datos del paciente."""
+        variable = condicion["variable"]
+        if variable not in paciente:
+            raise KeyError(f"Al paciente le falta la variable '{variable}'")
+
+        comparar = OPERADORES[condicion["operador"]]
+        # Ejemplo: comparar = operator.gt -> gt(39.0, 38.5) -> True
+        return comparar(paciente[variable], condicion["valor"])
+
+    def evaluar_regla(self, regla, paciente):
+        """Una regla se dispara solo si TODAS sus condiciones son verdaderas (AND)."""
+        return all(
+            self.evaluar_condicion(c, paciente) for c in regla["condiciones"]
+        )
+
+    def inferir(self, paciente):
+        """
+        Aplica todas las reglas a un paciente (dict con las 7 variables).
+
+        Devuelve una lista de diagnósticos ordenada de MAYOR a MENOR confianza:
+            [{"regla": "R10", "conclusion": "...", "confianza": 0.97, ...}, ...]
+        """
+        disparadas = []
+        for regla in self.reglas:
+            if self.evaluar_regla(regla, paciente):
+                disparadas.append({
+                    "regla": regla["id"],
+                    "conclusion": regla["conclusion"],
+                    "confianza": regla["confianza"],
+                    "descripcion": regla["descripcion"],
+                })
+
+        # sorted con reverse=True ordena de mayor a menor confianza
+        return sorted(disparadas, key=lambda d: d["confianza"], reverse=True)
 
 
 # ============================================================================
-# ✅ RESUMEN DE SALIDA (captura esto para Classroom)
+# FUNCIONES AUXILIARES
 # ============================================================================
-print("\n" + "=" * 60)
-print("✅ RESUMEN DE SALIDA")
-print("=" * 60)
+def mostrar_diagnosticos(nombre, paciente, diagnosticos):
+    """Imprime el resultado de un paciente de forma legible."""
+    print("\n" + "=" * 65)
+    print(f"PACIENTE: {nombre}")
+    print("=" * 65)
+    print(f"Datos: {paciente}")
+    if not diagnosticos:
+        print("  (ninguna regla se disparó)")
+    for d in diagnosticos:
+        print(f"  [{d['regla']}] {d['conclusion']:<36} conf = {d['confianza']:.2f}")
 
-print(f"📄 Reglas cargadas: {len(motor.reglas)}")
-print(f"📊 Conclusiones derivadas: {len(motor.conclusiones)}")
-print(f"\n🔁 Reglas que se dispararon:")
-for c in motor.conclusiones:
-    print(f"  • {c}")
 
-print(f"\n🎯 Diagnóstico final: {resultado['prediccion_final']}")
+# ============================================================================
+# PRUEBA: 3 pacientes + todo el dataset
+# ============================================================================
+if __name__ == "__main__":
+    motor = MotorReglas().cargar_reglas()
+    print(f"✅ {len(motor.reglas)} reglas cargadas y validadas")
 
-print("\n" + "=" * 60)
-print("🎉 ACTIVIDAD COMPLETADA")
-print("📸 Toma captura de este bloque y súbela a Classroom.")
-print("=" * 60)
+    # Los 3 pacientes de la demo final: sano, caso límite y caso crítico
+    pacientes = {
+        "Sano": {
+            "fiebre": 36.6, "edad": 30, "presion_sistolica": 118,
+            "presion_diastolica": 76, "bmi": 22.0, "glucosa": 90, "tos_seca": 0,
+        },
+        "Caso límite": {
+            "fiebre": 38.0, "edad": 45, "presion_sistolica": 128,
+            "presion_diastolica": 84, "bmi": 27.0, "glucosa": 110, "tos_seca": 1,
+        },
+        "Caso crítico": {
+            "fiebre": 40.5, "edad": 72, "presion_sistolica": 165,
+            "presion_diastolica": 102, "bmi": 32.0, "glucosa": 190, "tos_seca": 1,
+        },
+    }
+    for nombre, datos in pacientes.items():
+        mostrar_diagnosticos(nombre, datos, motor.inferir(datos))
+
+    # Ejecutar el motor sobre TODO el dataset limpio (criterio del Sprint 1:
+    # "funcionando sobre el dataset clínico sin errores de claves")
+    if RUTA_DATASET.exists():
+        df = pd.read_csv(RUTA_DATASET)
+        conteo = {}
+        for _, fila in df.iterrows():
+            # Quitamos 'target': el motor solo debe ver las 7 variables clínicas
+            paciente = fila.drop("target").to_dict()
+            for d in motor.inferir(paciente):
+                conteo[d["regla"]] = conteo.get(d["regla"], 0) + 1
+
+        print("\n" + "=" * 65)
+        print(f"MOTOR SOBRE EL DATASET COMPLETO ({len(df)} pacientes)")
+        print("=" * 65)
+        for regla in motor.reglas:
+            veces = conteo.get(regla["id"], 0)
+            print(f"  {regla['id']}: se disparó en {veces:>3} pacientes  "
+                  f"-> {regla['conclusion']}")
+        print("\n✅ Sin errores de claves")
+    else:
+        print(f"\n⚠️ No se encontró {RUTA_DATASET}; ejecuta data_cleaning.py primero.")
