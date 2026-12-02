@@ -1,0 +1,131 @@
+{
+  "sistema": "Triaje_Clinico_Hibrido_v1",
+  "version": "1.0",
+  "variables_validas": [
+    "fiebre",
+    "edad",
+    "presion_sistolica",
+    "presion_diastolica",
+    "bmi",
+    "glucosa",
+    "tos_seca"
+  ],
+  "operadores_validos": [">", ">=", "<", "<=", "==", "!="],
+  "reglas": [
+    {
+      "id": "R01",
+      "descripcion": "Fiebre alta con tos seca sugiere infeccion respiratoria aguda",
+      "condiciones": [
+        {"variable": "fiebre", "operador": ">", "valor": 38.5},
+        {"variable": "tos_seca", "operador": "==", "valor": true}
+      ],
+      "conclusion": "sospecha_infeccion_respiratoria",
+      "confianza": 0.92
+    },
+    {
+      "id": "R02",
+      "descripcion": "Hiperglucemia en adulto mayor requiere valoracion prioritaria",
+      "condiciones": [
+        {"variable": "glucosa", "operador": ">", "valor": 180},
+        {"variable": "edad", "operador": ">=", "valor": 60}
+      ],
+      "conclusion": "riesgo_metabolico_alto",
+      "confianza": 0.88
+    },
+    {
+      "id": "R03",
+      "descripcion": "Fiebre muy alta es urgencia por si sola",
+      "condiciones": [
+        {"variable": "fiebre", "operador": ">", "valor": 40.0}
+      ],
+      "conclusion": "urgencia_fiebre_critica",
+      "confianza": 0.95
+    },
+    {
+      "id": "R04",
+      "descripcion": "Presion sistolica y diastolica elevadas indican hipertension",
+      "condiciones": [
+        {"variable": "presion_sistolica", "operador": ">=", "valor": 140},
+        {"variable": "presion_diastolica", "operador": ">=", "valor": 90}
+      ],
+      "conclusion": "hipertension_probable",
+      "confianza": 0.85
+    },
+    {
+      "id": "R05",
+      "descripcion": "Adulto mayor con fiebre y tos seca tiene mayor riesgo respiratorio",
+      "condiciones": [
+        {"variable": "edad", "operador": ">=", "valor": 65},
+        {"variable": "fiebre", "operador": ">", "valor": 38.0},
+        {"variable": "tos_seca", "operador": "==", "valor": true}
+      ],
+      "conclusion": "riesgo_respiratorio_adulto_mayor",
+      "confianza": 0.90
+    },
+    {
+      "id": "R06",
+      "descripcion": "Obesidad con glucosa elevada sugiere riesgo de diabetes",
+      "condiciones": [
+        {"variable": "bmi", "operador": ">=", "valor": 30.0},
+        {"variable": "glucosa", "operador": ">=", "valor": 126}
+      ],
+      "conclusion": "riesgo_diabetes",
+      "confianza": 0.80
+    },
+    {
+      "id": "R07",
+      "descripcion": "Presion arterial muy alta requiere atencion inmediata",
+      "condiciones": [
+        {"variable": "presion_sistolica", "operador": ">=", "valor": 160},
+        {"variable": "presion_diastolica", "operador": ">=", "valor": 100}
+      ],
+      "conclusion": "hipertension_severa",
+      "confianza": 0.93
+    },
+    {
+      "id": "R08",
+      "descripcion": "Obesidad con presion sistolica alta aumenta el riesgo cardiovascular",
+      "condiciones": [
+        {"variable": "bmi", "operador": ">=", "valor": 30.0},
+        {"variable": "presion_sistolica", "operador": ">=", "valor": 140}
+      ],
+      "conclusion": "riesgo_cardiovascular",
+      "confianza": 0.82
+    },
+    {
+      "id": "R09",
+      "descripcion": "Febricula con tos seca: caso limite que requiere vigilancia",
+      "condiciones": [
+        {"variable": "fiebre", "operador": ">=", "valor": 37.5},
+        {"variable": "fiebre", "operador": "<=", "valor": 38.5},
+        {"variable": "tos_seca", "operador": "==", "valor": true}
+      ],
+      "conclusion": "vigilancia_respiratoria",
+      "confianza": 0.60
+    },
+    {
+      "id": "R10",
+      "descripcion": "Cuadro respiratorio en adulto mayor con glucosa alta es caso critico",
+      "condiciones": [
+        {"variable": "fiebre", "operador": ">", "valor": 38.5},
+        {"variable": "tos_seca", "operador": "==", "valor": true},
+        {"variable": "edad", "operador": ">=", "valor": 60},
+        {"variable": "glucosa", "operador": ">", "valor": 140}
+      ],
+      "conclusion": "caso_critico_multifactorial",
+      "confianza": 0.97
+    },
+    {
+      "id": "R11",
+      "descripcion": "Sin fiebre ni tos y con signos normales: paciente sin alerta",
+      "condiciones": [
+        {"variable": "fiebre", "operador": "<", "valor": 37.5},
+        {"variable": "tos_seca", "operador": "==", "valor": false},
+        {"variable": "presion_sistolica", "operador": "<", "valor": 140},
+        {"variable": "glucosa", "operador": "<", "valor": 126}
+      ],
+      "conclusion": "sin_alerta_clinica",
+      "confianza": 0.80
+    }
+  ]
+}
