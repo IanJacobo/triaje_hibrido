@@ -1,23 +1,117 @@
 {
-  "timestamp": "2026-12-02T16:57:47",
+  "timestamp": "2026-12-02T22:09:17",
   "pacientes": {
-    "Paciente interactivo #1": {
+    "Paciente 1: SANO": {
       "entrada": {
-        "fiebre": 34.0,
-        "edad": 50,
-        "presion_sistolica": 240,
-        "presion_diastolica": 70,
-        "bmi": 60.0,
-        "glucosa": 400.0,
-        "tos_seca": 1
+        "fiebre": 36.6,
+        "edad": 30,
+        "presion_sistolica": 118,
+        "presion_diastolica": 76,
+        "bmi": 22.0,
+        "glucosa": 90,
+        "tos_seca": 0
       },
       "resultado": {
         "p_ml": 0.0,
-        "confianza_reglas": 0.82,
-        "puntaje_fusion": 0.41,
+        "confianza_reglas": 0.0,
+        "puntaje_fusion": 0.0,
+        "alerta": "BAJA",
+        "discrepancia": false,
+        "diagnosticos": [
+          {
+            "regla": "R11",
+            "conclusion": "sin_alerta_clinica",
+            "confianza": 0.8,
+            "descripcion": "Sin fiebre ni tos y con signos normales: paciente sin alerta"
+          }
+        ]
+      }
+    },
+    "Paciente 2: CASO LÍMITE": {
+      "entrada": {
+        "fiebre": 38.0,
+        "edad": 45,
+        "presion_sistolica": 128,
+        "presion_diastolica": 84,
+        "bmi": 27.0,
+        "glucosa": 110,
+        "tos_seca": 1
+      },
+      "resultado": {
+        "p_ml": 0.1457,
+        "confianza_reglas": 0.6,
+        "puntaje_fusion": 0.3729,
         "alerta": "MEDIA",
         "discrepancia": true,
         "diagnosticos": [
+          {
+            "regla": "R09",
+            "conclusion": "vigilancia_respiratoria",
+            "confianza": 0.6,
+            "descripcion": "Febricula con tos seca: caso limite que requiere vigilancia"
+          }
+        ]
+      }
+    },
+    "Paciente 3: CASO CRÍTICO": {
+      "entrada": {
+        "fiebre": 40.5,
+        "edad": 72,
+        "presion_sistolica": 165,
+        "presion_diastolica": 102,
+        "bmi": 32.0,
+        "glucosa": 190,
+        "tos_seca": 1
+      },
+      "resultado": {
+        "p_ml": 1.0,
+        "confianza_reglas": 0.97,
+        "puntaje_fusion": 0.985,
+        "alerta": "ALTA",
+        "discrepancia": false,
+        "diagnosticos": [
+          {
+            "regla": "R10",
+            "conclusion": "caso_critico_multifactorial",
+            "confianza": 0.97,
+            "descripcion": "Cuadro respiratorio en adulto mayor con glucosa alta es caso critico"
+          },
+          {
+            "regla": "R03",
+            "conclusion": "urgencia_fiebre_critica",
+            "confianza": 0.95,
+            "descripcion": "Fiebre muy alta es urgencia por si sola"
+          },
+          {
+            "regla": "R07",
+            "conclusion": "hipertension_severa",
+            "confianza": 0.93,
+            "descripcion": "Presion arterial muy alta requiere atencion inmediata"
+          },
+          {
+            "regla": "R01",
+            "conclusion": "sospecha_infeccion_respiratoria",
+            "confianza": 0.92,
+            "descripcion": "Fiebre alta con tos seca sugiere infeccion respiratoria aguda"
+          },
+          {
+            "regla": "R05",
+            "conclusion": "riesgo_respiratorio_adulto_mayor",
+            "confianza": 0.9,
+            "descripcion": "Adulto mayor con fiebre y tos seca tiene mayor riesgo respiratorio"
+          },
+          {
+            "regla": "R02",
+            "conclusion": "riesgo_metabolico_alto",
+            "confianza": 0.88,
+            "descripcion": "Hiperglucemia en adulto mayor requiere valoracion prioritaria"
+          },
+          {
+            "regla": "R04",
+            "conclusion": "hipertension_probable",
+            "confianza": 0.85,
+            "descripcion": "Presion sistolica y diastolica elevadas indican hipertension"
+          },
           {
             "regla": "R08",
             "conclusion": "riesgo_cardiovascular",
