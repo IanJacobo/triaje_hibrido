@@ -10,6 +10,7 @@
 #   motor de reglas (src/fusion_hibrida.py) en un menú sencillo:
 #     1. Ejecutar los 3 pacientes de la demo (sano, límite, crítico).
 #     2. Capturar un paciente nuevo, variable por variable.
+#     3. Reporte MULTIMODAL: datos tabulares + reglas + radiografía (CNN).
 #
 # EJECUCIÓN (desde la raíz del proyecto):
 #   python main.py
@@ -188,14 +189,19 @@ def main():
         print("=" * 70)
         print("  1 -> Ejecutar los 3 pacientes de la demo")
         print("  2 -> Capturar un paciente nuevo")
-        print("  3 -> Salir")
-        opcion = input("\nElige una opción (1, 2 o 3): ").strip()
+        print("  3 -> Reporte multimodal (datos + reglas + radiografía CNN)")
+        print("  4 -> Salir")
+        opcion = input("\nElige una opción (1, 2, 3 o 4): ").strip()
 
         if opcion == "1":
             ejecutar_demo(sistema)
         elif opcion == "2":
             modo_interactivo(sistema)
         elif opcion == "3":
+            # Se importa aquí: TensorFlow tarda en cargar y solo se necesita en esta opción
+            from reporte_multimodal import demo
+            demo()
+        elif opcion == "4":
             print("\nHasta luego.")
             break
         else:
